@@ -13,6 +13,9 @@ MB Webhook supports:
 
 The plugin targets **.NET Framework 4.8** and runs on Windows with MusicBee.
 
+For a step-by-step guide to building, packaging, and publishing a release,
+see [USAGE.md](USAGE.md).
+
 ## Installation
 
 ### Requirements
