@@ -13,6 +13,156 @@ MB Webhook supports:
 
 The plugin targets **.NET Framework 4.8** and runs on Windows with MusicBee.
 
+## Installation
+
+### Requirements
+
+- Windows
+- A compatible [MusicBee](https://getmusicbee.com/) installation
+- [.NET Framework 4.8 or later](https://dotnet.microsoft.com/download/dotnet-framework/net48) for the plugin runtime
+- For source builds: Visual Studio with the **.NET desktop development** workload and the **.NET Framework 4.8 Developer Pack**
+
+The project targets **.NET Framework 4.8**, uses the **AnyCPU** configuration, and is a MusicBee General plugin implemented by `MusicBeePlugin.Plugin`. The build produces a class-library DLL named `mb_webhook.dll`. Version 3.0.0.0 is declared in [Properties/AssemblyInfo.cs](Properties/AssemblyInfo.cs).
+
+### Method A: Install a precompiled release
+
+Recommended for ordinary MusicBee users.
+
+1. Open the [GitHub Releases page](https://github.com/giingerr01/mb_webhook/releases) and download the latest `mb_webhook-<version>.zip` asset.
+2. Verify that the asset is a ZIP file from the Releases section, not a source-code archive.
+3. Extract the ZIP to a temporary folder. A release package contains `mb_webhook.dll`, `LICENSE`, and `README.md`.
+4. Close MusicBee.
+5. Copy only `mb_webhook.dll` into the MusicBee Plugins directory:
+
+```text
+<MusicBee installation directory>\Plugins\
+```
+
+For a standard 32-bit-style installation, this is commonly:
+
+```text
+C:\Program Files (x86)\MusicBee\Plugins\
+```
+
+For a portable installation, use the `Plugins` folder beside `MusicBee.exe`.
+
+MusicBee also maintains plugin configuration in its own persistent storage; a separate DLL is not required in a package because Costura/Fody bundles the managed dependencies into `mb_webhook.dll`.
+
+6. Restart MusicBee.
+7. Open **Edit -> Preferences -> Plugins**.
+8. Find **Webhook Plugin**, enable it if necessary, and select **Configure**.
+9. Enter each webhook URL separately, enable the required destinations, and select **Save**.
+
+The settings are stored by MusicBee in a `webhook\webhooks.json` file under MusicBee's persistent-storage directory. The plugin creates it after initialization or when settings are saved.
+
+### Method B: Build and install from source
+
+Recommended for developers.
+
+Run the following in **PowerShell** from the repository root:
+
+```powershell
+git clone https://github.com/giingerr01/mb_webhook.git
+cd mb_webhook
+
+# Restore the packages listed in packages.config and the project package references.
+nuget restore whook_plugin.sln
+
+# Build the optimized Release output.
+msbuild whook_plugin.sln /t:Rebuild /p:Configuration=Release /p:Platform="Any CPU" /p:CopyPluginToMusicBee=false
+```
+
+If `msbuild` is not on `PATH`, open **Developer Command Prompt for VS** and run the command there, or use the Visual Studio MSBuild executable.
+
+For a Visual Studio build:
+
+1. Open `whook_plugin.sln`.
+2. Select `Release` and `AnyCPU`.
+3. Restore NuGet packages.
+4. Build the solution.
+
+The build output is:
+
+```text
+bin\Release\mb_webhook.dll
+```
+
+Close MusicBee and copy this DLL into the MusicBee Plugins directory described above. Restart MusicBee and enable or configure the plugin. The project uses `bin\Release` for Release builds and `bin\Debug` for Debug builds.
+
+The repository includes [build-release.ps1](build-release.ps1), which performs a clean Release build and creates a ZIP package containing the verified plugin binary, license, and README. Run it from the repository root:
+
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\build-release.ps1
+```
+
+The default package is written to `dist\mb_webhook-3.0.0.zip`. Pass another version when preparing a future release:
+
+```powershell
+.\build-release.ps1 -Version "3.1.0"
+```
+
+The script disables automatic copying into a local MusicBee installation.
+
+### Confirming that the plugin loaded
+
+1. Start MusicBee.
+2. Open **Edit -> Preferences -> Plugins**.
+3. Confirm that **Webhook Plugin** appears.
+4. Configure at least one destination and enable it.
+5. Change the currently playing track.
+6. Confirm delivery in Discord, Slack, or the receiving HTTP endpoint.
+
+The plugin uses the MusicBee persistent-storage directory to write:
+
+```text
+webhook\webhooks.json
+webhook\webhook_plugin_log.log
+```
+
+The exact parent directory is supplied by the MusicBee API. Review `webhook_plugin_log.log` for initialization, settings, artwork, and webhook delivery errors.
+
+### Uninstallation
+
+1. Close MusicBee.
+2. Remove `mb_webhook.dll` from the MusicBee Plugins directory.
+3. Restart MusicBee.
+4. Optionally remove the `webhook` folder from MusicBee's persistent-storage directory if you also want to delete saved settings and logs.
+
+Do not remove source or package files when uninstalling only the plugin.
+
+### Compatibility and troubleshooting
+
+- **Target framework:** .NET Framework 4.8. This is the runtime requirement established by `whook_plugin.csproj`.
+- **Platform:** Windows with the MusicBee application.
+- **Architecture:** The project uses `AnyCPU`; no x86-only requirement is declared in the default build.
+- **MusicBee versions:** The source establishes API interface revision 43 and API revision 57 as minimums. No broader MusicBee version list or compatibility matrix is established by this repository.
+- **Windows versions:** The repository does not declare a specific Windows version.
+- **Dependencies:** Newtonsoft.Json 13.0.4 and Fody/Costura are used. Costura packages the managed dependencies into the plugin DLL.
+
+If the plugin does not appear:
+
+- Verify that `mb_webhook.dll` is in the actual MusicBee Plugins directory for the installation being run.
+- Close all MusicBee processes before copying or replacing the DLL.
+- Confirm that the DLL came from a Release build or a trusted compiled release asset.
+- Confirm that the correct `.NET Framework 4.8` runtime/component is available.
+
+If MusicBee reports a missing DLL or initialization failure:
+
+- Verify that the entire plugin package's DLL is not blocked or quarantined by Windows.
+- Use the release's unmodified `mb_webhook.dll`; source builds should be Release builds.
+- Inspect `webhook_plugin_log.log` in the MusicBee persistent-storage `webhook` directory.
+- Disable all destinations before isolating initialization problems.
+
+If webhook delivery fails:
+
+- Confirm that the URL is an absolute HTTP or HTTPS URL.
+- Confirm that only the intended destinations are enabled.
+- Verify that Discord, Slack, or the receiving service is reachable from the MusicBee computer.
+- Check `webhook_plugin_log.log` for HTTP and network exceptions.
+
+These compatibility and installation claims are derived from the project. Actual operation has not been verified in a running MusicBee installation in this environment.
+
 ## Showcase
 
 <!-- Replace these placeholders with your actual screenshots -->
@@ -33,32 +183,6 @@ The plugin targets **.NET Framework 4.8** and runs on Windows with MusicBee.
 The example shown here is a mock: it displays red or purple text in the debug panel based on the artist. It does not control physical lights(just and demonstration). To make lights change color, connect the webhook to a service or custom endpoint that handles the automation and communicates with your smart-home devices.
 
 ![Generic Webhook Example](assets/node-red.png)
-
----
-
-## Installation
-
-1. Download the latest release from the [GitHub Releases page](https://github.com/giingerr01/mb_webhook/releases/latest).
-2. Extract the downloaded archive.
-3. Close MusicBee if it is currently running.
-4. Copy `mb_webhook.dll` into MusicBee's `Plugins` folder.
-
-For a standard MusicBee installation, this is commonly:
-
-```text
-C:\Program Files (x86)\MusicBee\Plugins\
-```
-
-For a portable installation, use the `Plugins` folder next to `MusicBee.exe`.
-
-5. Start MusicBee.
-6. Open **Edit → Preferences → Plugins**.
-7. Find **Webhook Plugin** and select **Configure**.
-8. Add the webhook URLs you want to use and select **Save**.
-
-You only need to configure the services you intend to use.
-
----
 
 ## Discord Setup
 
@@ -202,38 +326,6 @@ If a webhook is not working:
 4. Check `webhook_plugin_log.log` for HTTP or network errors.
 
 For Generic webhooks, make sure the endpoint is reachable from the MusicBee computer and accepts JSON `POST` requests.
-
----
-
-## Building from Source
-
-Building the plugin yourself is optional. Most users should install the prebuilt release.
-
-Requirements:
-
-- Windows
-- Visual Studio
-- **.NET desktop development** workload
-- **.NET Framework 4.8 Developer Pack**
-- NuGet package restore
-
-Clone the repository and open:
-
-```text
-whook_plugin.sln
-```
-
-Build the solution using the **Release** configuration.
-
-The compiled plugin can then be found under:
-
-```text
-bin\Release\
-```
-
-Copy `mb_webhook.dll` into MusicBee's `Plugins` folder.
-
----
 
 ## License
 

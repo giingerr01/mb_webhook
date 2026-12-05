@@ -89,7 +89,7 @@ namespace MusicBeePlugin
             about.PluginInfoVersion = PluginInfoVersion;
             about.Name = "Webhook Plugin";
             about.Description = "A Plugin for MusicBee, Sends now playing status in as json Payload";
-            about.Author = "giingerr01";
+            about.Author = "Aditya Sharma (giingerr01)";
             about.TargetApplication = "MusicBee";
             about.Type = PluginType.General;
             about.VersionMajor = 3;
