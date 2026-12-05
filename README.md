@@ -237,4 +237,4 @@ Copy `mb_webhook.dll` into MusicBee's `Plugins` folder.
 
 ## License
 
-MB Webhook is licensed under the [MIT License](LICENSE).
+MB Webhook is licensed under the [GNU General Public License v3 or later](LICENSE).

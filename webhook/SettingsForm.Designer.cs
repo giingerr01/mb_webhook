@@ -1,4 +1,9 @@
-﻿using System;
+﻿/*
+ * Copyright (c) 2026 Aditya Sharma (giingerr01)
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+using System;
 using System.Windows.Forms;
 
 namespace MusicBeePlugin
