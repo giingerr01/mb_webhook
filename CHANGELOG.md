@@ -1,5 +1,8 @@
 # Developer Changelog and Engineering History
 
+**Project author:** Aditya Sharma (giingerr01)  
+**Project started:** 2026
+
 This document follows the repository's Git history and the implementation present at the reviewed checkout. It is an engineering record, not a claim that every integration has been exercised against a live MusicBee installation or service.
 
 ## Contents

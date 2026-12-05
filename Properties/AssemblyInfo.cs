@@ -8,9 +8,9 @@ using System.Runtime.InteropServices;
 [assembly: AssemblyTitle("mb_webhook")]
 [assembly: AssemblyDescription("A MusicBee plugin for sending HTTP webhooks")]
 [assembly: AssemblyConfiguration("")]
-[assembly: AssemblyCompany("giingerr01")]
+[assembly: AssemblyCompany("Aditya Sharma (giingerr01)")]
 [assembly: AssemblyProduct("Webhook for MusicBee")]
-[assembly: AssemblyCopyright("Copyright © 2026 giingerr01")]
+[assembly: AssemblyCopyright("Copyright (c) 2026 Aditya Sharma (giingerr01)")]
 [assembly: AssemblyTrademark("")]
 [assembly: AssemblyCulture("")]
 

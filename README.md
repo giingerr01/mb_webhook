@@ -2,6 +2,9 @@
 
 A webhook plugin for [MusicBee](https://getmusicbee.com/) that sends **Now Playing** information whenever the current track changes.
 
+**Project author:** Aditya Sharma (giingerr01)  
+**Project started:** 2026
+
 MB Webhook supports:
 
 - **Discord** — rich embed notifications
