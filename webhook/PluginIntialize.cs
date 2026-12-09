@@ -6,6 +6,8 @@
 using System;
 using System.IO;
 using System.Collections.Generic;
+using System.Security.Cryptography;
+using System.Text;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
@@ -13,6 +15,10 @@ namespace MusicBeePlugin
 {
     public partial class Plugin
     {
+        private const int SettingsStorageVersion = 2;
+        private static readonly byte[] SettingsEntropy =
+            Encoding.UTF8.GetBytes("MusicBeeWebhookSettingsV2");
+
         // Dictionary to store service names and their given  Urls
 
         public WebhookSettings Settings { get; set; }
@@ -26,6 +32,7 @@ namespace MusicBeePlugin
             string dataPath = mbApiInterface.Setting_GetPersistentStoragePath();
             string webhookFolder = Path.Combine(dataPath, "webhook");
             Directory.CreateDirectory(webhookFolder);
+            Logger.FilePath = Path.Combine(webhookFolder, "webhook_plugin_log.log");
 
             // Path for the single JSON configuration file
             string jsonFilePath = Path.Combine(webhookFolder, "webhooks.json");
@@ -36,7 +43,26 @@ namespace MusicBeePlugin
                 {
                     string jsonContent = File.ReadAllText(jsonFilePath);
                     JObject settingsJson = JObject.Parse(jsonContent);
-                    if (settingsJson.Property("DiscordUrl") != null
+                    int? storageVersion = settingsJson.Value<int?>("StorageVersion");
+                    if (storageVersion.HasValue)
+                    {
+                        if (storageVersion.Value != SettingsStorageVersion)
+                        {
+                            throw new InvalidDataException(
+                                "Unsupported webhook settings storage version: " + storageVersion.Value);
+                        }
+
+                        Settings = settingsJson.ToObject<WebhookSettings>();
+                        if (Settings == null)
+                        {
+                            throw new InvalidDataException("Webhook settings were empty.");
+                        }
+
+                        Settings.DiscordUrl = UnprotectUrl(Settings.DiscordUrl);
+                        Settings.SlackUrl = UnprotectUrl(Settings.SlackUrl);
+                        Settings.GenericUrl = UnprotectUrl(Settings.GenericUrl);
+                    }
+                    else if (settingsJson.Property("DiscordUrl") != null
                         || settingsJson.Property("SlackUrl") != null
                         || settingsJson.Property("GenericUrl") != null)
                     {
@@ -76,14 +102,9 @@ namespace MusicBeePlugin
             DiscordEnabled = Settings.DiscordEnabled;
             SlackEnabled = Settings.SlackEnabled;
             GenericEnabled = Settings.GenericEnabled;
+            ArtworkLookupEnabled = Settings.ArtworkLookupEnabled;
 
-
-            // Logger for musicbee logtrace
-            Logger.FilePath = Path.Combine(webhookFolder, "webhook_plugin_log.log");
             Logger.Log("Plugin initialised");
-
-            // Our client declaration
-            webhookClient = new WebhookClient();
 
             // Webhook plugin metadata
             about.PluginInfoVersion = PluginInfoVersion;
@@ -111,16 +132,40 @@ namespace MusicBeePlugin
             Settings.DiscordEnabled = DiscordEnabled;
             Settings.SlackEnabled = SlackEnabled;
             Settings.GenericEnabled = GenericEnabled;
+            Settings.ArtworkLookupEnabled = ArtworkLookupEnabled;
 
             string dataPath = mbApiInterface.Setting_GetPersistentStoragePath();
             string webhookFolder = Path.Combine(dataPath, "webhook");
             Directory.CreateDirectory(webhookFolder);
 
             string jsonFilePath = Path.Combine(webhookFolder, "webhooks.json");
-            string jsonContent = JsonConvert.SerializeObject(Settings, Formatting.Indented);
+            JObject settingsJson = JObject.FromObject(Settings);
+            settingsJson["StorageVersion"] = SettingsStorageVersion;
+            settingsJson["DiscordUrl"] = ProtectUrl(Settings.DiscordUrl);
+            settingsJson["SlackUrl"] = ProtectUrl(Settings.SlackUrl);
+            settingsJson["GenericUrl"] = ProtectUrl(Settings.GenericUrl);
 
-            File.WriteAllText(jsonFilePath, jsonContent);
+            File.WriteAllText(jsonFilePath, settingsJson.ToString(Formatting.Indented));
             Logger.Log("Webhook settings saved to webhooks.json.");
+        }
+
+        private static string ProtectUrl(string url)
+        {
+            byte[] protectedBytes = ProtectedData.Protect(
+                Encoding.UTF8.GetBytes(url ?? string.Empty),
+                SettingsEntropy,
+                DataProtectionScope.CurrentUser);
+            return Convert.ToBase64String(protectedBytes);
+        }
+
+        private static string UnprotectUrl(string protectedUrl)
+        {
+            byte[] protectedBytes = Convert.FromBase64String(protectedUrl ?? string.Empty);
+            byte[] plainBytes = ProtectedData.Unprotect(
+                protectedBytes,
+                SettingsEntropy,
+                DataProtectionScope.CurrentUser);
+            return Encoding.UTF8.GetString(plainBytes);
         }
 
         private static string GetLegacyUrl(

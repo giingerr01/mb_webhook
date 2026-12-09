@@ -21,7 +21,8 @@ namespace MusicBeePlugin
                 GenericWebhookUrl,
                 DiscordEnabled,
                 SlackEnabled,
-                GenericEnabled
+                GenericEnabled,
+                ArtworkLookupEnabled
                 ))
             {
                 if (configForm.ShowDialog() == DialogResult.OK)
@@ -33,6 +34,7 @@ namespace MusicBeePlugin
                     DiscordEnabled = configForm.DiscordEnabled;
                     SlackEnabled = configForm.SlackEnabled;
                     GenericEnabled = configForm.GenericEnabled;
+                    ArtworkLookupEnabled = configForm.ArtworkLookupEnabled;
 
                     SaveSettings();
                 }

@@ -5,32 +5,30 @@
 
 using System;
 using System.Net.Http;
+using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
 
 namespace MusicBeePlugin
 {
     public static class ArtworkFetcher
     {
-        private static readonly HttpClient httpClient = new HttpClient();
-
-        public static string GetArtworkUrl(string artist, string title, string album)
+        private static readonly HttpClient HttpClient = new HttpClient
         {
-            try
+            Timeout = TimeSpan.FromSeconds(5)
+        };
+
+        public static async Task<string> GetArtworkUrlAsync(string artist, string title, string album)
+        {
+            string query = Uri.EscapeDataString(artist + " " + title + " " + album);
+            string url = "https://itunes.apple.com/search"
+                + "?term=" + query
+                + "&entity=song&limit=1";
+
+            using (HttpResponseMessage response = await HttpClient.GetAsync(url).ConfigureAwait(false))
             {
-                string url = "https://itunes.apple.com/search"
-                    + "?term=" + Uri.EscapeDataString(artist + " " + title + " " + album)
-                    + "&entity=song&limit=1";
-
-                string json = httpClient.GetStringAsync(url).GetAwaiter().GetResult();
-
-                string art = (string)JObject.Parse(json).SelectToken("results[0].artworkUrl100");
-
-                return art;
-            }
-            catch (Exception ex)
-            {
-                Logger.Log("Artwork lookup failed: " + ex.Message);
-                return null;
+                response.EnsureSuccessStatusCode();
+                string json = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+                return (string)JObject.Parse(json).SelectToken("results[0].artworkUrl100");
             }
         }
     }
