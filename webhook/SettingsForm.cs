@@ -78,6 +78,7 @@ namespace MusicBeePlugin
                     "Webhook Test Album",
                     "320 kbps",
                     null,
+                    null,
                     true));
         }
 
