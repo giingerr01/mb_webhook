@@ -73,6 +73,14 @@ namespace MusicBeePlugin
 
         public async Task<WebhookDeliveryResult> SendJsonAsync(string url, string json)
         {
+            return await SendJsonAsync(url, json, HttpMethod.Post).ConfigureAwait(false);
+        }
+
+        public async Task<WebhookDeliveryResult> SendJsonAsync(
+            string url,
+            string json,
+            HttpMethod method)
+        {
             Uri uri;
             if (!Uri.TryCreate(url, UriKind.Absolute, out uri)
                 || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
@@ -83,12 +91,13 @@ namespace MusicBeePlugin
             for (int attempt = 0; attempt < 2; attempt++)
             {
                 TimeSpan? retryDelay = null;
-                using (var content = new StringContent(json, Encoding.UTF8, "application/json"))
+                using (var request = new HttpRequestMessage(method, uri))
                 {
+                    request.Content = new StringContent(json, Encoding.UTF8, "application/json");
                     HttpResponseMessage response;
                     try
                     {
-                        response = await HttpClient.PostAsync(uri, content).ConfigureAwait(false);
+                        response = await HttpClient.SendAsync(request).ConfigureAwait(false);
                     }
                     catch (OperationCanceledException)
                     {
