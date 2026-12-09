@@ -25,6 +25,7 @@ namespace MusicBeePlugin
         private bool SlackEnabled;
         private bool GenericEnabled;
         private bool ArtworkLookupEnabled;
+        private string SettingsFilePath;
 
 
         // MusicBee is closing the plugin (plugin is being disabled by user or MusicBee is shutting down)
