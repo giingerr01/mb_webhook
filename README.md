@@ -25,7 +25,7 @@ see [USAGE.md](USAGE.md).
 - [.NET Framework 4.8 or later](https://dotnet.microsoft.com/download/dotnet-framework/net48) for the plugin runtime
 - For source builds: Visual Studio with the **.NET desktop development** workload and the **.NET Framework 4.8 Developer Pack**
 
-The project targets **.NET Framework 4.8**, uses the **AnyCPU** configuration, and is a MusicBee General plugin implemented by `MusicBeePlugin.Plugin`. The build produces a class-library DLL named `mb_webhook.dll`. Version 3.0.0.0 is declared in [Properties/AssemblyInfo.cs](Properties/AssemblyInfo.cs).
+The project targets **.NET Framework 4.8**, uses the **AnyCPU** configuration, and is a MusicBee General plugin implemented by `MusicBeePlugin.Plugin`. The build produces a class-library DLL named `mb_webhook.dll`. Its version is declared in [Properties/AssemblyInfo.cs](Properties/AssemblyInfo.cs).
 
 ### Method A: Install a precompiled release
 
@@ -111,10 +111,10 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 .\build-release.ps1
 ```
 
-The default package is written to `artifacts\mb_webhook-3.0.0.zip`. Pass another version when preparing a future release:
+The default package version is read from `Properties\AssemblyInfo.cs`; for version 3.5.1 the package is written to `artifacts\mb_webhook-3.5.1.zip`. Pass another version when preparing a future release:
 
 ```powershell
-.\build-release.ps1 -Version "3.1.0"
+.\build-release.ps1 -Version "3.6.0"
 ```
 
 The script disables automatic copying into a local MusicBee installation.

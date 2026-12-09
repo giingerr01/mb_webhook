@@ -23,11 +23,12 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 .\build-release.ps1
 ```
 
-The default package version is `3.0.0`. This creates:
+The default package version is read from `Properties\AssemblyInfo.cs`. With
+version `3.5.1`, this creates:
 
 ```text
 bin\Release\mb_webhook.dll
-artifacts\mb_webhook-3.0.0.zip
+artifacts\mb_webhook-3.5.1.zip
 ```
 
 The ZIP contains only:
@@ -44,13 +45,13 @@ plugins directory, and removes temporary packaging directories.
 Pass a version when preparing a future release:
 
 ```powershell
-.\build-release.ps1 -Version "3.1.0"
+.\build-release.ps1 -Version "3.6.0"
 ```
 
 This creates:
 
 ```text
-artifacts\mb_webhook-3.1.0.zip
+artifacts\mb_webhook-3.6.0.zip
 ```
 
 The script checks that the version matches both assembly version attributes,
@@ -139,8 +140,8 @@ To publish, update both assembly version attributes in
 push a matching `vMAJOR.MINOR.PATCH` tag. For example:
 
 ```powershell
-git tag v3.1.0
-git push origin v3.1.0
+git tag v3.5.1
+git push origin v3.5.1
 ```
 
 The GitHub Actions release workflow builds the tagged source on Windows,
@@ -158,7 +159,7 @@ Before publishing or installing a package:
 
 ```powershell
 Get-Item .\bin\Release\mb_webhook.dll
-Get-Item .\artifacts\mb_webhook-3.0.0.zip
+Get-Item .\artifacts\mb_webhook-3.5.1.zip
 ```
 
 Inspect the ZIP contents:
@@ -166,7 +167,7 @@ Inspect the ZIP contents:
 ```powershell
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $zip = [System.IO.Compression.ZipFile]::OpenRead(
-    (Resolve-Path .\artifacts\mb_webhook-3.0.0.zip)
+    (Resolve-Path .\artifacts\mb_webhook-3.5.1.zip)
 )
 $zip.Entries | Select-Object FullName, Length
 $zip.Dispose()
