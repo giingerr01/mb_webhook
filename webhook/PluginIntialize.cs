@@ -103,6 +103,7 @@ namespace MusicBeePlugin
             SlackEnabled = Settings.SlackEnabled;
             GenericEnabled = Settings.GenericEnabled;
             ArtworkLookupEnabled = Settings.ArtworkLookupEnabled;
+            firstMessageId = Settings.DiscordMessageId;
 
             Logger.Log("Plugin initialised");
 
