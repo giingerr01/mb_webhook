@@ -90,23 +90,27 @@ namespace MusicBeePlugin
                     }
 
                     string art = null;
-                    try
+                    if (ArtworkLookupEnabled && (DiscordEnabled || SlackEnabled || GenericEnabled))
                     {
-                        art = await Task.Run(() => ArtworkFetcher.GetArtworkUrl(artist, title, album));
-                        Logger.Log("ArtworkUrl: " + art);
+                        try
+                        {
+                            art = await ArtworkFetcher.GetArtworkUrlAsync(artist, title, album);
+                        }
+                        catch (Exception ex)
+                        {
+                            Logger.Log("Artwork lookup failed: " + ex.GetType().Name);
+                        }
                     }
-                    catch (Exception ex)
-                    {
-                        Logger.Log("Artwork Lookup failed: " + ex);
-                    }
+
                     Task genericTask = Task.CompletedTask;
-                    Task<string> discordTask = Task.FromResult<string>(null);
+                    Task<WebhookDeliveryResult> discordTask =
+                        Task.FromResult<WebhookDeliveryResult>(null);
                     Task slackTask = Task.CompletedTask;
 
                     if (GenericEnabled)
                     {
                         genericTask = SafeSendAsync(
-                            "Local",
+                            "Generic",
                             () => GenericWebhook.SendAsync(
                                 GenericWebhookUrl,
                                 positionMs,
@@ -127,13 +131,17 @@ namespace MusicBeePlugin
 
                     if (DiscordEnabled)
                     {
-                        discordTask = SafeSendDiscordAsync(
-                            artist,
-                            title,
-                            album,
-                            bitrate,
-                            art);
+                        discordTask = SafeSendAsync(
+                            "Discord",
+                            () => DiscordNotifier.SendMessageAsync(
+                                DiscordWebhookUrl,
+                                artist,
+                                title,
+                                album,
+                                bitrate,
+                                art));
                     }
+
                     if (SlackEnabled)
                     {
                         slackTask = SafeSendAsync(
@@ -148,7 +156,8 @@ namespace MusicBeePlugin
                     }
 
                     await Task.WhenAll(genericTask, discordTask, slackTask);
-                    string id = await discordTask;
+                    WebhookDeliveryResult discordResult = await discordTask;
+                    string id = discordResult == null ? null : discordResult.MessageId;
                     if (id != null)
                     {
                         Logger.Log("Discord Message Id: " + id);
@@ -162,39 +171,24 @@ namespace MusicBeePlugin
             }
         }
 
-        private async Task SafeSendAsync(string name, Func<Task> send)
+        private async Task<WebhookDeliveryResult> SafeSendAsync(
+            string name,
+            Func<Task<WebhookDeliveryResult>> send)
         {
             try
             {
-                await send();
-            }
-            catch (Exception ex)
-            {
-                Logger.Log(name + " webhook exception: " + ex);
-            }
-        }
+                WebhookDeliveryResult result = await send();
+                if (!result.Succeeded)
+                {
+                    Logger.Log(name + " webhook failed: " + result.Message);
+                }
 
-        private async Task<string> SafeSendDiscordAsync(
-            string artist,
-            string title,
-            string album,
-            string bitrate,
-            string art)
-        {
-            try
-            {
-                return await DiscordNotifier.SendMessage(
-                    DiscordWebhookUrl,
-                    artist,
-                    title,
-                    album,
-                    bitrate,
-                    art);
+                return result;
             }
             catch (Exception ex)
             {
-                Logger.Log("Discord webhook exception: " + ex);
-                return null;
+                Logger.Log(name + " webhook exception: " + ex.GetType().Name);
+                return WebhookDeliveryResult.Failure(null, "Unexpected send error.");
             }
         }
     }
