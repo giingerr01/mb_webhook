@@ -43,8 +43,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RELEASE_VERSION: ${{ steps.package.outputs.version }}
         run: |
+          $tag = $env:GITHUB_REF_NAME
           $archive = "artifacts/mb_webhook-$env:RELEASE_VERSION.zip"
-          gh release create "$env:GITHUB_REF_NAME" "$archive" `
-            --title "$env:GITHUB_REF_NAME" `
-            --generate-notes `
-            --verify-tag
+
+          gh release view "$tag" > $null 2>&1
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload "$tag" "$archive" --clobber
+          }
+          else {
+            gh release create "$tag" "$archive" `
+              --title "$tag" `
+              --generate-notes `
+              --verify-tag
+          }
