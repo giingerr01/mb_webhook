@@ -99,13 +99,20 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 .\build-release.ps1
 ```
 
-The default package is written to `dist\mb_webhook-3.0.0.zip`. Pass another version when preparing a future release:
+The default package is written to `artifacts\mb_webhook-3.0.0.zip`. Pass another version when preparing a future release:
 
 ```powershell
 .\build-release.ps1 -Version "3.1.0"
 ```
 
 The script disables automatic copying into a local MusicBee installation.
+
+The script also checks that the requested version matches the assembly
+metadata and built DLL, then verifies that the ZIP contains only the expected
+files and that their contents match the packaged files. To publish a GitHub
+Release, update both assembly version attributes, push a matching
+`vMAJOR.MINOR.PATCH` tag, and GitHub Actions will build and publish the
+verified ZIP automatically.
 
 ### Confirming that the plugin loaded
 
