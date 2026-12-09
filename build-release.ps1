@@ -12,15 +12,50 @@ $ErrorActionPreference = "Stop"
 
 $root = $PSScriptRoot
 $solution = Join-Path $root "whook_plugin.sln"
-$project = Join-Path $root "whook_plugin.csproj"
+$assemblyInfo = Join-Path $root "Properties\AssemblyInfo.cs"
 $releaseDirectory = Join-Path $root "bin\Release"
 $binary = Join-Path $releaseDirectory "mb_webhook.dll"
 $artifactsDirectory = Join-Path $root "artifacts"
 $packageDirectory = Join-Path $artifactsDirectory "mb_webhook-$Version"
 $archive = Join-Path $artifactsDirectory "mb_webhook-$Version.zip"
 
+if ($Version -notmatch '^\d+\.\d+\.\d+$') {
+    throw "Version must use MAJOR.MINOR.PATCH format, for example 3.1.0."
+}
+
 if (-not (Test-Path $solution)) {
     throw "Solution not found: $solution"
+}
+
+if (-not (Test-Path $assemblyInfo)) {
+    throw "Assembly version file not found: $assemblyInfo"
+}
+
+$expectedAssemblyVersion = "$Version.0"
+$assemblyInfoText = Get-Content -LiteralPath $assemblyInfo -Raw
+$assemblyVersionMatch = [regex]::Match(
+    $assemblyInfoText,
+    '(?m)^[ \t]*\[assembly:\s*AssemblyVersion\("(?<version>[^"]+)"\)\]'
+)
+$fileVersionMatch = [regex]::Match(
+    $assemblyInfoText,
+    '(?m)^[ \t]*\[assembly:\s*AssemblyFileVersion\("(?<version>[^"]+)"\)\]'
+)
+
+if (-not $assemblyVersionMatch.Success) {
+    throw "AssemblyVersion was not found in $assemblyInfo."
+}
+
+if (-not $fileVersionMatch.Success) {
+    throw "AssemblyFileVersion was not found in $assemblyInfo."
+}
+
+if ($assemblyVersionMatch.Groups["version"].Value -ne $expectedAssemblyVersion) {
+    throw "Tag/package version $Version does not match AssemblyVersion $($assemblyVersionMatch.Groups["version"].Value). Expected $expectedAssemblyVersion."
+}
+
+if ($fileVersionMatch.Groups["version"].Value -ne $expectedAssemblyVersion) {
+    throw "Tag/package version $Version does not match AssemblyFileVersion $($fileVersionMatch.Groups["version"].Value). Expected $expectedAssemblyVersion."
 }
 
 $nuget = Get-Command nuget -ErrorAction SilentlyContinue
@@ -63,6 +98,17 @@ if (-not (Test-Path $binary)) {
     throw "Expected plugin binary was not produced: $binary"
 }
 
+$builtAssemblyVersion = [System.Reflection.AssemblyName]::GetAssemblyName($binary).Version.ToString()
+$builtFileVersion = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($binary).FileVersion
+
+if ($builtAssemblyVersion -ne $expectedAssemblyVersion) {
+    throw "Built assembly version $builtAssemblyVersion does not match expected version $expectedAssemblyVersion."
+}
+
+if ($builtFileVersion -ne $expectedAssemblyVersion) {
+    throw "Built file version $builtFileVersion does not match expected version $expectedAssemblyVersion."
+}
+
 New-Item -ItemType Directory -Path $artifactsDirectory -Force | Out-Null
 
 if (Test-Path $packageDirectory) {
@@ -81,5 +127,49 @@ if (Test-Path $archive) {
 Compress-Archive -Path (Join-Path $packageDirectory "*") -DestinationPath $archive
 
 Remove-Item -LiteralPath $packageDirectory -Recurse -Force
+
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$expectedFiles = @{
+    "mb_webhook.dll" = $binary
+    "LICENSE" = Join-Path $root "LICENSE"
+    "README.md" = Join-Path $root "README.md"
+}
+$zip = [System.IO.Compression.ZipFile]::OpenRead($archive)
+
+try {
+    if ($zip.Entries.Count -ne $expectedFiles.Count) {
+        throw "Release ZIP has $($zip.Entries.Count) entries; expected exactly $($expectedFiles.Count)."
+    }
+
+    foreach ($name in $expectedFiles.Keys) {
+        $entries = @($zip.Entries | Where-Object { $_.FullName -ceq $name })
+        if ($entries.Count -ne 1) {
+            throw "Release ZIP must contain exactly one '$name' entry."
+        }
+
+        $entry = $entries[0]
+        if ($entry.Length -eq 0) {
+            throw "Release ZIP entry '$name' is empty."
+        }
+
+        $expectedHash = (Get-FileHash -LiteralPath $expectedFiles[$name] -Algorithm SHA256).Hash
+        $entryStream = $entry.Open()
+        $sha256 = [System.Security.Cryptography.SHA256]::Create()
+        try {
+            $entryHash = [BitConverter]::ToString($sha256.ComputeHash($entryStream)).Replace("-", "")
+        }
+        finally {
+            $sha256.Dispose()
+            $entryStream.Dispose()
+        }
+
+        if (-not [string]::Equals($expectedHash, $entryHash, [StringComparison]::OrdinalIgnoreCase)) {
+            throw "Release ZIP entry '$name' does not match the packaged file."
+        }
+    }
+}
+finally {
+    $zip.Dispose()
+}
 
 Write-Host "Release package created: $archive"
