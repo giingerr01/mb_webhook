@@ -219,10 +219,9 @@ namespace MusicBeePlugin
                     && result.MessageId != firstMessageId)
                 {
                     firstMessageId = result.MessageId;
-                    Settings.DiscordMessageId = result.MessageId;
                     try
                     {
-                        SaveSettings();
+                        PersistDiscordMessageId(result.MessageId);
                     }
                     catch (Exception ex)
                     {

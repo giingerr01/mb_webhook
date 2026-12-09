@@ -18,6 +18,7 @@ namespace MusicBeePlugin
         private const int SettingsStorageVersion = 2;
         private static readonly byte[] SettingsEntropy =
             Encoding.UTF8.GetBytes("MusicBeeWebhookSettingsV2");
+        private static readonly object SettingsFileLock = new object();
 
         // Dictionary to store service names and their given  Urls
 
@@ -35,13 +36,13 @@ namespace MusicBeePlugin
             Logger.FilePath = Path.Combine(webhookFolder, "webhook_plugin_log.log");
 
             // Path for the single JSON configuration file
-            string jsonFilePath = Path.Combine(webhookFolder, "webhooks.json");
+            SettingsFilePath = Path.Combine(webhookFolder, "webhooks.json");
 
-            if (File.Exists(jsonFilePath))
+            if (File.Exists(SettingsFilePath))
             {
                 try
                 {
-                    string jsonContent = File.ReadAllText(jsonFilePath);
+                    string jsonContent = File.ReadAllText(SettingsFilePath);
                     JObject settingsJson = JObject.Parse(jsonContent);
                     int? storageVersion = settingsJson.Value<int?>("StorageVersion");
                     if (storageVersion.HasValue)
@@ -127,27 +128,34 @@ namespace MusicBeePlugin
         // Called by MusicBee when the user clicks Apply or Save.
         public void SaveSettings()
         {
-            Settings.DiscordUrl = DiscordWebhookUrl;
-            Settings.SlackUrl = SlackWebhookUrl;
-            Settings.GenericUrl = GenericWebhookUrl;
-            Settings.DiscordEnabled = DiscordEnabled;
-            Settings.SlackEnabled = SlackEnabled;
-            Settings.GenericEnabled = GenericEnabled;
-            Settings.ArtworkLookupEnabled = ArtworkLookupEnabled;
+            lock (SettingsFileLock)
+            {
+                Settings.DiscordUrl = DiscordWebhookUrl;
+                Settings.SlackUrl = SlackWebhookUrl;
+                Settings.GenericUrl = GenericWebhookUrl;
+                Settings.DiscordEnabled = DiscordEnabled;
+                Settings.SlackEnabled = SlackEnabled;
+                Settings.GenericEnabled = GenericEnabled;
+                Settings.ArtworkLookupEnabled = ArtworkLookupEnabled;
 
-            string dataPath = mbApiInterface.Setting_GetPersistentStoragePath();
-            string webhookFolder = Path.Combine(dataPath, "webhook");
-            Directory.CreateDirectory(webhookFolder);
+                JObject settingsJson = JObject.FromObject(Settings);
+                settingsJson["StorageVersion"] = SettingsStorageVersion;
+                settingsJson["DiscordUrl"] = ProtectUrl(Settings.DiscordUrl);
+                settingsJson["SlackUrl"] = ProtectUrl(Settings.SlackUrl);
+                settingsJson["GenericUrl"] = ProtectUrl(Settings.GenericUrl);
 
-            string jsonFilePath = Path.Combine(webhookFolder, "webhooks.json");
-            JObject settingsJson = JObject.FromObject(Settings);
-            settingsJson["StorageVersion"] = SettingsStorageVersion;
-            settingsJson["DiscordUrl"] = ProtectUrl(Settings.DiscordUrl);
-            settingsJson["SlackUrl"] = ProtectUrl(Settings.SlackUrl);
-            settingsJson["GenericUrl"] = ProtectUrl(Settings.GenericUrl);
+                File.WriteAllText(SettingsFilePath, settingsJson.ToString(Formatting.Indented));
+                Logger.Log("Webhook settings saved to webhooks.json.");
+            }
+        }
 
-            File.WriteAllText(jsonFilePath, settingsJson.ToString(Formatting.Indented));
-            Logger.Log("Webhook settings saved to webhooks.json.");
+        private void PersistDiscordMessageId(string messageId)
+        {
+            lock (SettingsFileLock)
+            {
+                Settings.DiscordMessageId = messageId;
+                SaveSettings();
+            }
         }
 
         private static string ProtectUrl(string url)
