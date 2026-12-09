@@ -125,6 +125,13 @@ has a **Test** button that sends a sample message to that endpoint, so it may
 post visibly in the destination. Artwork lookup is disabled by default; turn
 it on only if you want track details sent to iTunes to find album art.
 
+For Discord playback updates, the plugin creates one message and edits that
+message for later tracks. Its message ID is stored with the settings so the
+same message can be reused after restarting MusicBee. Changing the Discord
+webhook clears the saved ID; if the message was deleted, the plugin creates a
+replacement. The Discord **Test** button always sends a separate sample
+message.
+
 ## Publish a GitHub Release
 
 To publish, update both assembly version attributes in

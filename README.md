@@ -65,6 +65,11 @@ send sample messages to the selected destination (they are real deliveries,
 not dry runs). Album-art lookup is off by default; enabling it sends the
 current track's artist, title, and album to iTunes.
 
+For Discord, playback updates reuse one message by editing its saved message
+ID, including across MusicBee restarts. Changing the Discord webhook clears
+that ID, and a deleted message is replaced automatically. The Discord Test
+button sends a separate sample message.
+
 ### Method B: Build and install from source
 
 Recommended for developers.
