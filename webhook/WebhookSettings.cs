@@ -17,5 +17,6 @@ namespace MusicBeePlugin
         public bool GenericEnabled { get; set; }
 
         public bool ArtworkLookupEnabled { get; set; }
+        public string DiscordMessageId { get; set; }
     }
 }
