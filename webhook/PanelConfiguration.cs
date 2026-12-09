@@ -27,7 +27,17 @@ namespace MusicBeePlugin
             {
                 if (configForm.ShowDialog() == DialogResult.OK)
                 {
-                    DiscordWebhookUrl = configForm.DiscordWebhookUrl.Trim();
+                    string updatedDiscordWebhookUrl = configForm.DiscordWebhookUrl.Trim();
+                    if (!string.Equals(
+                        DiscordWebhookUrl,
+                        updatedDiscordWebhookUrl,
+                        StringComparison.Ordinal))
+                    {
+                        firstMessageId = null;
+                        Settings.DiscordMessageId = null;
+                    }
+
+                    DiscordWebhookUrl = updatedDiscordWebhookUrl;
                     SlackWebhookUrl = configForm.SlackWebhookUrl.Trim();
                     GenericWebhookUrl = configForm.GenericWebhookUrl.Trim();
 
