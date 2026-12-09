@@ -4,6 +4,7 @@
  */
 
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace MusicBeePlugin
@@ -12,6 +13,7 @@ namespace MusicBeePlugin
     {
         public static string firstMessageId;
         public static PlayState state;
+        private static readonly SemaphoreSlim DiscordSendLock = new SemaphoreSlim(1, 1);
 
         public async Task ReceiveNotification(string sourceFileUrl, NotificationType type)
         {
@@ -131,15 +133,12 @@ namespace MusicBeePlugin
 
                     if (DiscordEnabled)
                     {
-                        discordTask = SafeSendAsync(
-                            "Discord",
-                            () => DiscordNotifier.SendMessageAsync(
-                                DiscordWebhookUrl,
-                                artist,
-                                title,
-                                album,
-                                bitrate,
-                                art));
+                        discordTask = SafeSendDiscordAsync(
+                            artist,
+                            title,
+                            album,
+                            bitrate,
+                            art);
                     }
 
                     if (SlackEnabled)
@@ -189,6 +188,58 @@ namespace MusicBeePlugin
             {
                 Logger.Log(name + " webhook exception: " + ex.GetType().Name);
                 return WebhookDeliveryResult.Failure(null, "Unexpected send error.");
+            }
+        }
+
+        private async Task<WebhookDeliveryResult> SafeSendDiscordAsync(
+            string artist,
+            string title,
+            string album,
+            string bitrate,
+            string art)
+        {
+            await DiscordSendLock.WaitAsync();
+            try
+            {
+                WebhookDeliveryResult result = await DiscordNotifier.SendMessageAsync(
+                    DiscordWebhookUrl,
+                    artist,
+                    title,
+                    album,
+                    bitrate,
+                    art,
+                    firstMessageId);
+
+                if (!result.Succeeded)
+                {
+                    Logger.Log("Discord webhook failed: " + result.Message);
+                }
+
+                if (!string.IsNullOrWhiteSpace(result.MessageId)
+                    && result.MessageId != firstMessageId)
+                {
+                    firstMessageId = result.MessageId;
+                    Settings.DiscordMessageId = result.MessageId;
+                    try
+                    {
+                        SaveSettings();
+                    }
+                    catch (Exception ex)
+                    {
+                        Logger.Log("Failed to persist Discord message ID: " + ex.GetType().Name);
+                    }
+                }
+
+                return result;
+            }
+            catch (Exception ex)
+            {
+                Logger.Log("Discord webhook exception: " + ex.GetType().Name);
+                return WebhookDeliveryResult.Failure(null, "Unexpected send error.");
+            }
+            finally
+            {
+                DiscordSendLock.Release();
             }
         }
     }
