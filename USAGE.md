@@ -27,7 +27,7 @@ The default package version is `3.0.0`. This creates:
 
 ```text
 bin\Release\mb_webhook.dll
-dist\mb_webhook-3.0.0.zip
+artifacts\mb_webhook-3.0.0.zip
 ```
 
 The ZIP contains only:
@@ -50,12 +50,13 @@ Pass a version when preparing a future release:
 This creates:
 
 ```text
-dist\mb_webhook-3.1.0.zip
+artifacts\mb_webhook-3.1.0.zip
 ```
 
-Use a version that matches the release tag and plugin version. The plugin's
-assembly version is maintained separately in
-`Properties\AssemblyInfo.cs`.
+The script checks that the version matches both assembly version attributes,
+then verifies that the built DLL has the expected assembly and file versions.
+It also verifies that the ZIP contains exactly `mb_webhook.dll`, `LICENSE`, and
+`README.md`, with each entry matching its source file.
 
 ## Restore and Build Manually
 
@@ -117,16 +118,22 @@ For a portable MusicBee installation, copy it beside `MusicBee.exe` in:
 6. Find **Webhook Plugin** and select **Configure**.
 7. Enter webhook URLs, enable the required destinations, and save.
 
-## Use the Package on GitHub
+## Publish a GitHub Release
 
-The script creates local release artifacts only. It does not publish them.
+To publish, update both assembly version attributes in
+`Properties\AssemblyInfo.cs` to `MAJOR.MINOR.PATCH.0`, commit the change, then
+push a matching `vMAJOR.MINOR.PATCH` tag. For example:
 
-For a GitHub Release:
+```powershell
+git tag v3.1.0
+git push origin v3.1.0
+```
 
-1. Build a package with the intended version.
-2. Review `dist\mb_webhook-<version>.zip`.
-3. Create a GitHub release and add the ZIP as the compiled release asset.
-4. Use the source archive only if users need repository source code.
+The GitHub Actions release workflow builds the tagged source on Windows,
+checks the tag against the assembly and built DLL versions, validates the ZIP
+contents, and publishes the ZIP as a GitHub Release asset with generated
+release notes. A mismatch or invalid package fails the workflow without
+publishing a release.
 
 Do not upload `bin\Debug`, PDB files, Visual Studio settings, `obj`, `packages`,
 or local machine configuration files.
@@ -137,7 +144,7 @@ Before publishing or installing a package:
 
 ```powershell
 Get-Item .\bin\Release\mb_webhook.dll
-Get-Item .\dist\mb_webhook-3.0.0.zip
+Get-Item .\artifacts\mb_webhook-3.0.0.zip
 ```
 
 Inspect the ZIP contents:
@@ -145,7 +152,7 @@ Inspect the ZIP contents:
 ```powershell
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $zip = [System.IO.Compression.ZipFile]::OpenRead(
-    (Resolve-Path .\dist\mb_webhook-3.0.0.zip)
+    (Resolve-Path .\artifacts\mb_webhook-3.0.0.zip)
 )
 $zip.Entries | Select-Object FullName, Length
 $zip.Dispose()
