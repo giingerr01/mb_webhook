@@ -205,6 +205,8 @@
     </EmbeddedResource>
     <EmbeddedResource Include="webhook\SettingsForm.resx">
       <DependentUpon>SettingsForm.cs</DependentUpon>
+      <Generator></Generator>
+      <LastGenOutput></LastGenOutput>
     </EmbeddedResource>
   </ItemGroup>
   <ItemGroup>
