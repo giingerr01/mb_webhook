@@ -24,7 +24,7 @@ namespace MusicBeePlugin
         private bool DiscordEnabled;
         private bool SlackEnabled;
         private bool GenericEnabled;
-        private WebhookClient webhookClient;
+        private bool ArtworkLookupEnabled;
 
 
         // MusicBee is closing the plugin (plugin is being disabled by user or MusicBee is shutting down)
