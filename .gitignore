@@ -1,6 +1,6 @@
 # Build output
-/bin/
-/obj/
+**/bin/
+**/obj/
 /packages/
 /Debug/
 /Release/
@@ -8,6 +8,7 @@
 /x64/
 /TestResults/
 /artifacts/
+/publish/
 
 # Visual Studio
 /.vs/
