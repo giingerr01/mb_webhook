@@ -15,9 +15,9 @@ $solution = Join-Path $root "whook_plugin.sln"
 $project = Join-Path $root "whook_plugin.csproj"
 $releaseDirectory = Join-Path $root "bin\Release"
 $binary = Join-Path $releaseDirectory "mb_webhook.dll"
-$distDirectory = Join-Path $root "dist"
-$packageDirectory = Join-Path $distDirectory "mb_webhook-$Version"
-$archive = Join-Path $distDirectory "mb_webhook-$Version.zip"
+$artifactsDirectory = Join-Path $root "artifacts"
+$packageDirectory = Join-Path $artifactsDirectory "mb_webhook-$Version"
+$archive = Join-Path $artifactsDirectory "mb_webhook-$Version.zip"
 
 if (-not (Test-Path $solution)) {
     throw "Solution not found: $solution"
@@ -63,7 +63,7 @@ if (-not (Test-Path $binary)) {
     throw "Expected plugin binary was not produced: $binary"
 }
 
-New-Item -ItemType Directory -Path $distDirectory -Force | Out-Null
+New-Item -ItemType Directory -Path $artifactsDirectory -Force | Out-Null
 
 if (Test-Path $packageDirectory) {
     Remove-Item -LiteralPath $packageDirectory -Recurse -Force
