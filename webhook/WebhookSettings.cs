@@ -15,5 +15,7 @@ namespace MusicBeePlugin
 
         public string GenericUrl { get; set; } = string.Empty;
         public bool GenericEnabled { get; set; }
+
+        public bool ArtworkLookupEnabled { get; set; }
     }
 }
