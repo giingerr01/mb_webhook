@@ -95,6 +95,7 @@
     <Reference Include="System.Data" />
     <Reference Include="System.Drawing" />
     <Reference Include="System.Net.Http" />
+    <Reference Include="System.Security" />
     <Reference Include="System.Resources.Extensions">
       <HintPath>$(NuGetPackageRoot)system.resources.extensions\9.0.0\lib\net462\System.Resources.Extensions.dll</HintPath>
       <Private>true</Private>
@@ -210,7 +211,7 @@
     <Content Include="Logo.ico" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
-  <Import Project="MusicBee.local.targets" Condition="Exists('MusicBee.local.targets')" />
+  <Import Project="MusicBee.local.targets" Condition="Exists('MusicBee.local.targets') and '$(CopyPluginToMusicBee)' != 'false'" />
   <Target Name="CopyPluginToMusicBee" AfterTargets="Build" Condition="'$(CopyPluginToMusicBee)' != 'false'">
     <Error Condition="'$(MusicBeePluginsDirectory)' == ''" Text="Set MusicBeePluginsDirectory in the local-only MusicBee.local.targets file." />
     <ItemGroup>

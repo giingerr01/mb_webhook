@@ -2320,4 +2320,37 @@
         qFP5F11BFz20WSQaAAAAAElFTkSuQmCC
 </value>
   </data>
+  <data name="discordTestButton.Text" xml:space="preserve">
+    <value>Test</value>
+  </data>
+  <data name="slackTestButton.Text" xml:space="preserve">
+    <value>Test</value>
+  </data>
+  <data name="genericTestButton.Text" xml:space="preserve">
+    <value>Test</value>
+  </data>
+  <data name="showUrlsCheckBox.Text" xml:space="preserve">
+    <value>Show URLs</value>
+  </data>
+  <data name="includeArtworkCheckBox.Text" xml:space="preserve">
+    <value>Look up album artwork online (sends track details to iTunes)</value>
+  </data>
+  <data name="TestButtonSendingText" xml:space="preserve">
+    <value>Sending...</value>
+  </data>
+  <data name="TestSuccessMessage" xml:space="preserve">
+    <value>{0} test webhook delivered ({1}).</value>
+  </data>
+  <data name="TestFailureMessage" xml:space="preserve">
+    <value>{0} test failed: {1}</value>
+  </data>
+  <data name="InvalidTestUrlMessage" xml:space="preserve">
+    <value>{0} requires a valid HTTP or HTTPS URL.</value>
+  </data>
+  <data name="TestDialogTitle" xml:space="preserve">
+    <value>Webhook test</value>
+  </data>
+  <data name="TestUnexpectedErrorMessage" xml:space="preserve">
+    <value>{0} test failed unexpectedly. See the plugin log.</value>
+  </data>
 </root>

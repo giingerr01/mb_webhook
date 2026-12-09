@@ -58,6 +58,13 @@ MusicBee also maintains plugin configuration in its own persistent storage; a se
 
 The settings are stored by MusicBee in a `webhook\webhooks.json` file under MusicBee's persistent-storage directory. The plugin creates it after initialization or when settings are saved.
 
+The settings panel masks webhook URLs by default and stores them protected with
+Windows DPAPI for the current Windows user. Existing plaintext settings remain
+readable and are protected the next time they are saved. The **Test** buttons
+send sample messages to the selected destination (they are real deliveries,
+not dry runs). Album-art lookup is off by default; enabling it sends the
+current track's artist, title, and album to iTunes.
+
 ### Method B: Build and install from source
 
 Recommended for developers.

@@ -118,6 +118,13 @@ For a portable MusicBee installation, copy it beside `MusicBee.exe` in:
 6. Find **Webhook Plugin** and select **Configure**.
 7. Enter webhook URLs, enable the required destinations, and save.
 
+The settings panel masks webhook URLs by default. Select **Show URLs** to
+review them. URLs are protected using Windows DPAPI for the current Windows
+user; existing plaintext settings are migrated when saved. Each destination
+has a **Test** button that sends a sample message to that endpoint, so it may
+post visibly in the destination. Artwork lookup is disabled by default; turn
+it on only if you want track details sent to iTunes to find album art.
+
 ## Publish a GitHub Release
 
 To publish, update both assembly version attributes in
