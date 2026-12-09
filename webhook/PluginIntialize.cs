@@ -114,7 +114,7 @@ namespace MusicBeePlugin
             about.TargetApplication = "MusicBee";
             about.Type = PluginType.General;
             about.VersionMajor = 3;
-            about.VersionMinor = 0;
+            about.VersionMinor = 5;
             about.Revision = 0;
             about.MinInterfaceVersion = MinInterfaceVersion;
             about.MinApiRevision = MinApiRevision;
