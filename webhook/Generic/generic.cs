@@ -4,28 +4,15 @@
  */
 
 using System;
-using System.Net.Http;
-using System.Text;
-using System.Diagnostics;
 using System.Threading.Tasks;
 using Newtonsoft.Json;
-using Newtonsoft.Json.Linq;
-using System.Dynamic;
-using System.Runtime.Remoting.Metadata.W3cXsd2001;
 
 namespace MusicBeePlugin
 {
     public static class GenericWebhook
     {
-        private static readonly HttpClient httpClient = new HttpClient()
-        {
-            Timeout = TimeSpan.FromSeconds(5)
-        };
-
-
-
-        public static async Task SendAsync(
-            string LocalWebhookUrl,
+        public static async Task<WebhookDeliveryResult> SendAsync(
+            string localWebhookUrl,
             long positionMs,
             long durationMs,
             string artist,
@@ -39,86 +26,48 @@ namespace MusicBeePlugin
             int bitDepth,
             string channels,
             string album,
-            string art
-        )
-
+            string art,
+            bool isTest = false)
         {
-            try
+            var payload = new GenericPayload
             {
-                var genericPayload = new GenericPayload
+                SchemaVersion = 1,
+                Event = isTest ? "webhook_test" : "track_changed",
+                TimeStamp = DateTimeOffset.UtcNow.ToString("o"),
+                Player = new PlayerPayload
                 {
-                    SchemaVersion = 1,
-                    Event = "track_changed",
-                    TimeStamp = DateTimeOffset.Now.ToString("o"),
-
-                    Player = new PlayerPayload
-                    {
-                        Name = "MusicBee"
-                    },
-
-                    Track = new TrackPayload
-                    {
-                        Title = title,
-                        Artist = artist,
-                        Album = album,
-                        AlbumArtist = albumArtist,
-                        Genre = genre,
-                        Year = year,
-                        DurationMs = durationMs
-                    },
-
-                    Audio = new AudioPayload
-                    {
-                        BitrateKbps = bitrate,
-                        SampleRateHz = sampleRateHz,
-                        BitDepth = bitDepth,
-                        Channels = channels,
-                        Codec = format
-
-                    },
-
-                    Artwork = new ArtworkPayload
-                    {
-                        Url = art,
-                    }
-                };
-
-                string jsonString = JsonConvert.SerializeObject(genericPayload, Newtonsoft.Json.Formatting.Indented);
-
-                using (var requestContent = new StringContent(
-                    jsonString, Encoding.UTF8, "application/json"
-                    ))
+                    Name = "MusicBee"
+                },
+                Track = new TrackPayload
                 {
-                    using (HttpResponseMessage response = await httpClient.PostAsync(LocalWebhookUrl, requestContent))
-                    {
-                        string body = await response.Content.ReadAsStringAsync();
-                        if (!response.IsSuccessStatusCode)
-                        {
-                            Logger.Log("Local HTTP error: " + (int) response.StatusCode + ": " + body);
-                            return;
-                        }
-                        Logger.Log("Generic Payload sent successfully.");
-                    }
-                }
-            }
-            catch (HttpRequestException ex)
-            {
-                Logger.Log("Generic host HTTP request failed: " + ex);
-            }
-            catch (OperationCanceledException ex)
-            {
-                Logger.Log("Generic host request timed out or was cancelled: " + ex);
-            }
-            catch (JsonException ex)
-            {
-                Logger.Log("Generic host JSON error: " + ex);
+                    Title = title,
+                    Artist = artist,
+                    Album = album,
+                    AlbumArtist = albumArtist,
+                    Genre = genre,
+                    Year = year,
+                    DurationMs = durationMs
+                },
+                Audio = new AudioPayload
+                {
+                    BitrateKbps = bitrate,
+                    SampleRateHz = sampleRateHz,
+                    BitDepth = bitDepth,
+                    Channels = channels,
+                    Codec = format
+                },
+                Artwork = string.IsNullOrWhiteSpace(art)
+                    ? null
+                    : new ArtworkPayload { Url = art }
+            };
 
-            }
-            catch (Exception ex)
-            {
-                Logger.Log("Unexpected Generic webhook error: " + ex);
-            }
+            string json = JsonConvert.SerializeObject(
+                payload,
+                Formatting.None,
+                new JsonSerializerSettings { NullValueHandling = NullValueHandling.Ignore });
+            return await WebhookClient.Shared
+                .SendJsonAsync(localWebhookUrl, json)
+                .ConfigureAwait(false);
         }
-
     }
 }
