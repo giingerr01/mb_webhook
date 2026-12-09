@@ -4,6 +4,8 @@
  */
 
 using System.Collections.Generic;
+using System;
+using System.Net.Http;
 using System.Threading.Tasks;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
@@ -19,6 +21,7 @@ namespace MusicBeePlugin
             string album,
             string bitrate,
             string art,
+            string existingMessageId = null,
             bool isTest = false)
         {
             var embed = new DiscordEmbeded
@@ -63,15 +66,36 @@ namespace MusicBeePlugin
                 embed,
                 Formatting.None,
                 new JsonSerializerSettings { NullValueHandling = NullValueHandling.Ignore });
-            string url = string.IsNullOrWhiteSpace(discordWebhookUrl)
+            string createUrl = string.IsNullOrWhiteSpace(discordWebhookUrl)
                 ? discordWebhookUrl
                 : discordWebhookUrl.Contains("?")
                     ? discordWebhookUrl + "&wait=true"
                     : discordWebhookUrl + "?wait=true";
+            string requestUrl = createUrl;
+            HttpMethod method = HttpMethod.Post;
+
+            if (!isTest && !string.IsNullOrWhiteSpace(existingMessageId))
+            {
+                string editUrl = BuildMessageEditUrl(discordWebhookUrl, existingMessageId);
+                if (editUrl != null)
+                {
+                    requestUrl = editUrl;
+                    method = new HttpMethod("PATCH");
+                }
+            }
 
             WebhookDeliveryResult result = await WebhookClient.Shared
-                .SendJsonAsync(url, json)
+                .SendJsonAsync(requestUrl, json, method)
                 .ConfigureAwait(false);
+
+            if (!result.Succeeded
+                && result.StatusCode == 404
+                && method.Method == "PATCH")
+            {
+                result = await WebhookClient.Shared
+                    .SendJsonAsync(createUrl, json, HttpMethod.Post)
+                    .ConfigureAwait(false);
+            }
 
             if (!result.Succeeded || string.IsNullOrWhiteSpace(result.ResponseBody))
             {
@@ -81,13 +105,33 @@ namespace MusicBeePlugin
             try
             {
                 JToken id = JObject.Parse(result.ResponseBody)["id"];
-                return id == null ? result : result.WithMessageId(id.Value<string>());
+                if (id == null)
+                {
+                    Logger.Log("Discord response did not contain a message ID.");
+                    return result;
+                }
+
+                return result.WithMessageId(id.Value<string>());
             }
             catch (JsonException)
             {
                 Logger.Log("Discord returned a non-JSON success response.");
                 return result;
             }
+        }
+
+        private static string BuildMessageEditUrl(string webhookUrl, string messageId)
+        {
+            Uri uri;
+            if (!Uri.TryCreate(webhookUrl, UriKind.Absolute, out uri)
+                || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
+            {
+                return null;
+            }
+
+            return uri.GetLeftPart(UriPartial.Path).TrimEnd('/')
+                + "/messages/" + Uri.EscapeDataString(messageId)
+                + uri.Query;
         }
     }
 }
